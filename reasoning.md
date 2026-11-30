@@ -285,6 +285,10 @@ This line of methods explore using generation entropy or confidence as the proce
   - Follow up works propose variants on reward format, but still confidence/entropy related
   - Mainly help with early stage training and will encounter entropy collapse
 
+- Interleaved Reasoning for Large Language Models via Reinforcement Learning [[NeurIPS'25 MTI-LLM](https://arxiv.org/abs/2505.19640)]
+  - Pure-RL training (PPO, GRPO, REINFORCE++) with verifiable intermediate-answer rewards (no external tools or explicit length penalty)
+  - Guides LLMs to interleave thinking and answering, yielding +12.5% Pass@1, -37% reasoning length, and >80% TTFT reduction across 5 datasets, and generalizing to MATH, GPQA, and MMLU
+
 ### Misc
 
 #### Combat entropy collapse
