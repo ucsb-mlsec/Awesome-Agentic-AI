@@ -442,6 +442,17 @@
     4. **Skip-Observation Token-level GAE**: propagate advantages directly between consecutive model actions while skipping externally generated observation tokens, avoiding noisy value transitions across tool or environment feedback
   - Results: trains stably for about 1,000 steps; on Qwen3-30B-A3B, SAO reaches 97.3/74.8/88.3/74.0 on AIME2025/BeyondAIME/HMMT/IMOAnswerBench versus 84.2/54.8/76.0/55.8 for GRPO, and improves SWE-bench Verified from 27.0 with GRPO+DIS to 29.8
 
+- Tail-Likelihood Reinforcement Learning (TailRL) [[Arxiv'26/09](https://arxiv.org/abs/2609.02987)]
+  - Background:
+    - Expected-reward methods (GRPO, RLOO) sharpen the reward distribution around its mean and lose coverage of rare high-reward rollouts, which shows up as poor Best-of-k / Pass@k scaling
+    - MaxRL handles this for binary rewards by maximizing the log-probability of success; thresholding a continuous reward into a single success event throws away the signal above the threshold
+  - Key problem & insight: two policies with the same mean reward can differ a lot in how often they produce a rare, high-reward rollout, which is what matters once more samples are drawn during training or inference. Every reward threshold $\tau$ defines a binary success event, so the MaxRL likelihood principle can be applied at all thresholds at once
+  - Proposed method — TailRL with three components:
+    1. **Tail-likelihood objective**: maximize $\int_0^1 \log p_\theta(x,\tau)\,d\tau$ with $p_\theta(x,\tau)=\Pr(r(x,z)>\tau)$; the gradient weights each threshold by $1/p_\theta(x,\tau)$, so rarely reached reward levels count more, and for binary rewards it reduces exactly to MaxRL
+    2. **Harmonic Best-of-k decomposition**: $\nabla J_{\text{TailRL}} = \sum_{k\ge 1} \frac{1}{k} \nabla \text{Best-of-}k$, so training improves Best-of-k at every inference budget without choosing a target $k$
+    3. **Finite-rollout estimator**: with $N$ rollouts, each rollout's weight sums $1/(\text{number of rollouts above } \tau)$ over the thresholds below its reward (closed form after sorting the rewards), an unbiased gradient of the order-$N$ truncation ($N=1$ is expected reward); centering the weights within the group gives a critic-free, drop-in replacement for the GRPO/RLOO advantage with no new hyperparameters
+  - Results: on ScreenSpot-Pro GUI grounding (Qwen2.5-VL-3B/7B), reaches RLOO's Pass@1024 with 8/4 rollouts (128x/256x fewer); on PIE C++ code optimization timed in gem5 (Qwen3-1.7B), mean Best-of-1024 speedup is 7.7x vs. 0.98x for GRPO and 0.96x for RLOO, which collapse onto copying the input; on maze navigation it learns from initial policies with 0.01% success where expected-reward baselines fail
+
 ### RL & OPD
 
 OPD is actually doing policy gradient.
